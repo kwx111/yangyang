@@ -55,57 +55,91 @@
     
     <!-- 游戏页面 -->
     <div v-else class="game-page">
-      <!-- 左上角音乐控制按钮 -->
-      <div class="music-btn music-btn-game" @click="toggleMusic">
-        <span v-if="isMusicOn">🎵</span>
-        <span v-else>🔇</span>
+      <!-- 设置弹窗遮罩 -->
+      <div v-if="isSettingsOpen" class="settings-overlay" @click="closeSettings">
+        <div class="settings-modal" @click.stop>
+          <div class="settings-header">
+            <h2>设置</h2>
+            <div class="close-btn" @click="closeSettings">×</div>
+          </div>
+          <div class="settings-content">
+            <div class="setting-item">
+              <span class="setting-label">音乐</span>
+              <div class="setting-toggle" @click="toggleMusic">
+                <span v-if="isMusicOn">🎵 开启</span>
+                <span v-else>🔇 关闭</span>
+              </div>
+            </div>
+            <div class="setting-item">
+              <div class="btn return-home-btn" @click="backToHomeAndCloseSettings">返回主页</div>
+            </div>
+          </div>
+        </div>
       </div>
       
-      <!-- 返回主页按钮 -->
-      <div class="back-btn btn" @click="backToHome">返回主页</div>
-      
-      <h1>第 {{ level }} 关</h1>
-      <header>
+      <!-- 顶部状态栏 -->
+      <header class="status-bar">
         <span class="btn" @click="handleStart">开始游戏</span>
         <span class="btn" @click="handleReset">重置</span>
         <span class="btn" @click="handleSwitch('prev')">上一关</span>
         <span class="btn" @click="handleSwitch('next')">下一关</span>
-        <p class="center">
-          行: 
-          <select v-model="config.row" :disabled="isRowDisabled">
+        <span class="btn" @click="openSettings">设置</span>
+        <span class="btn" @click="undoLastMove">撤回</span>
+        <span class="btn" @click="moveOutCards">移出</span>
+      </header>
+      
+      <!-- 分割线 -->
+      <div class="divider"></div>
+      
+      <!-- 关卡信息 -->
+      <div class="level-info">
+        <h1 class="level-title">第 {{ level }} 关</h1>
+      </div>
+      
+      <!-- 行列选择 -->
+      <div class="row-col-selector">
+        <div class="selector-item">
+          <span class="selector-label">行</span>
+          <select v-model="config.row" :disabled="isRowDisabled" class="selector-select">
             <option :value ="item" v-for="item in availableRows" :key="item">{{ item }}</option>
           </select>
-          列: 
-          <select v-model="config.col" :disabled="isColDisabled">
+        </div>
+        <div class="selector-item">
+          <span class="selector-label">列</span>
+          <select v-model="config.col" :disabled="isColDisabled" class="selector-select">
             <option :value ="item" v-for="item in availableCols" :key="item">{{ item }}</option>
           </select>
-        </p>
+        </div>
         <p class="difficulty-info" v-if="difficulty === 'easy'">
           当前：简单模式（行列数最大为3）
         </p>
         <p class="difficulty-info" v-if="difficulty === 'hard'">
           当前：困难模式（行列数最小为4）
         </p>
-      </header>
-      <!-- 容器 -->
-      <div class="wrap">
-        <div class="container" :style="setContainerStyle()">
-          <div class="card-wrap"
-            v-for="(item, index) in cards" 
-            :key="index"  
-            :style="setCardStyle(item)">
-            <div class="card" 
-              :class="[item.not && 'is-allow', item.id]"
-              :style="setAnimation(item)"
-              @click="clickCard(item, index)"
-            >
-              <span>{{ item.icon }}</span>
+      </div>
+      
+      <!-- 游戏内容容器 - 居中显示 -->
+      <div class="game-content">
+        <!-- 容器 -->
+        <div class="wrap">
+          <div class="container" :style="setContainerStyle()">
+            <div class="card-wrap"
+              v-for="(item, index) in cards" 
+              :key="index"  
+              :style="setCardStyle(item)">
+              <div class="card" 
+                :class="[item.not && 'is-allow', item.id]"
+                :style="setAnimation(item)"
+                @click="clickCard(item, index)"
+              >
+                <span>{{ item.icon }}</span>
+              </div>
             </div>
           </div>
         </div>
+        <!-- 卡槽 -->
+        <div class="card-slot"></div>
       </div>
-      <!-- 卡槽 -->
-      <div class="card-slot"></div>
     </div>
   </div>
   <script>
@@ -195,7 +229,9 @@
           cardSlotInfo: null,
           isGameStarted: false,
           difficulty: 'easy',
-          isMusicOn: false
+          isMusicOn: false,
+          isSettingsOpen: false,
+          historyStack: []
         });
 
         /**
@@ -332,6 +368,113 @@
           data.difficulty = type;
         };
 
+        /**
+         * 打开设置弹窗
+         */
+        const openSettings = () => {
+          data.isSettingsOpen = true;
+        };
+
+        /**
+         * 关闭设置弹窗
+         */
+        const closeSettings = () => {
+          data.isSettingsOpen = false;
+        };
+
+        /**
+         * 返回主页并关闭设置
+         */
+        const backToHomeAndCloseSettings = () => {
+          closeSettings();
+          backToHome();
+        };
+
+        /**
+         * 获取卡槽中所有卡片按顺序排列
+         */
+        const getSlotCardsInOrder = () => {
+          const cards = [];
+          data.select.forEach((item) => {
+            item.forEach((card) => {
+              cards.push(card);
+            });
+          });
+          return cards;
+        };
+
+        /**
+         * 撤回上一步 - 将最后一张牌移回游戏框
+         */
+        const undoLastMove = () => {
+          if (data.historyStack.length === 0) {
+            window.alert('没有可撤回的操作');
+            return;
+          }
+
+          const lastMove = data.historyStack.pop();
+          const { cardId, originalX, originalY } = lastMove;
+
+          const card = data.cards.find(c => c.id === cardId);
+          if (!card || card.status !== 1) {
+            return;
+          }
+
+          const iconCards = data.select.get(card.icon);
+          if (iconCards) {
+            const idx = iconCards.findIndex(c => c.id === cardId);
+            if (idx !== -1) {
+              iconCards.splice(idx, 1);
+              if (iconCards.length === 0) {
+                data.select.delete(card.icon);
+              }
+            }
+          }
+
+          card.status = 0;
+          card.x = originalX;
+          card.y = originalY;
+
+          refreshCardPosition();
+          checkShading();
+
+          audio.rePlayClickBgm();
+        };
+
+        /**
+         * 移出 - 移除待消除框前三张牌到外部
+         */
+        const moveOutCards = () => {
+          const slotCards = getSlotCardsInOrder();
+          
+          if (slotCards.length < 3) {
+            window.alert('待消除框中至少需要3张牌才能移出');
+            return;
+          }
+
+          const cardsToRemove = slotCards.slice(0, 3);
+
+          cardsToRemove.forEach((card) => {
+            const iconCards = data.select.get(card.icon);
+            if (iconCards) {
+              const idx = iconCards.findIndex(c => c.id === card.id);
+              if (idx !== -1) {
+                iconCards.splice(idx, 1);
+                if (iconCards.length === 0) {
+                  data.select.delete(card.icon);
+                }
+              }
+            }
+
+            card.status = 0;
+            card.display = true;
+          });
+
+          refreshCardPosition();
+
+          audio.rePlayClickBgm();
+        };
+
 
         /**
          * 初始化
@@ -425,6 +568,7 @@
           // 清空已有的卡片
           data.cards.length = 0;
           data.select.clear();
+          data.historyStack = [];
           init();
           audio.replay();
         }
@@ -463,6 +607,13 @@
           if(item.not && length < selectMaxLength) {
             const cards = data.cards;
             const currentCard = cards[index];
+            
+            data.historyStack.push({
+              cardId: currentCard.id,
+              originalX: currentCard.x,
+              originalY: currentCard.y
+            });
+            
             currentCard.status = 1;
 
             // 刷新卡槽位置
@@ -567,7 +718,12 @@
           toggleMusic,
           startGame,
           backToHome,
-          selectDifficulty
+          selectDifficulty,
+          openSettings,
+          closeSettings,
+          backToHomeAndCloseSettings,
+          undoLastMove,
+          moveOutCards
         }
       }
     }

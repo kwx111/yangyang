@@ -162,6 +162,8 @@ html, body {
 
 /*** 玻璃效果容器 ***/
 .wrap {
+  position: relative;
+  z-index: 10;
   padding: 30px;
   background: rgba(255, 255, 255, 0.15);
   backdrop-filter: blur(20px);

@@ -6,6 +6,7 @@ html, body {
 * {
   margin: 0;
   padding: 0;
+  box-sizing: border-box;
 }
 
 #app {
@@ -13,32 +14,48 @@ html, body {
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding-top: 3vh;
-  box-sizing: border-box;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
 /*** 按钮 ***/
 .btn {
   display: inline-block;
   margin-bottom: 10px;
-  background: #3498db;
-  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
   font-family: Arial;
   color: #ffffff;
-  font-size: 8px;
-  padding: 10px 20px 10px 20px;
+  font-size: 14px;
+  padding: 8px 16px;
   text-decoration: none;
   cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
 }
+
 .btn:hover {
-  background: #3cb0fd;
-  background-image: linear-gradient(to bottom, #3cb0fd, #3498db);
-  text-decoration: none;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn:disabled:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: none;
+  box-shadow: none;
+}
+
 .btn+.btn {
-  margin-left: 10px;
+  margin-left: 8px;
 }
+
 .center {
   display: flex;
   justify-content: center;
@@ -46,10 +63,113 @@ html, body {
   margin-bottom: 10px;
 }
 
+/*** 顶部状态栏 ***/
+.top-header {
+  padding: 12px 20px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.header-left {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/*** 分割线 ***/
+.divider {
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent);
+  margin: 0 20px;
+}
+
+/*** 关卡信息区域 ***/
+.level-info {
+  padding: 15px 20px;
+  text-align: center;
+}
+
+.level-info h1 {
+  font-size: 24px;
+  color: white;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  margin-bottom: 12px;
+}
+
+.row-col-selector {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 8px;
+}
+
+.row-col-selector span {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+}
+
+.row-col-selector select {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.row-col-selector select:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.row-col-selector select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.row-col-selector select option {
+  background: #667eea;
+  color: white;
+}
+
+/*** 游戏区域容器 ***/
+.game-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  gap: 20px;
+}
+
+.game-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/*** 玻璃效果容器 ***/
 .wrap {
-  padding: 44px;
-  border: 1px solid #ccc;
-  border-radius: 10px;
+  padding: 30px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 /*** 卡片容器 ***/
@@ -58,8 +178,6 @@ html, body {
   width: 320px;
   height: 320px;
   max-width: 500px;
-  /* 不兼容 */
-  /* aspect-ratio: 16/16; */
 }
 
 /*** 卡片 ***/
@@ -81,21 +199,34 @@ html, body {
   justify-content: center;
   align-items: center;
   width: calc(100% - 2px);
-  height:calc(100% - 2px);
-  border: 1px solid rgb(100, 100, 100);
+  height: calc(100% - 2px);
+  border: 1px solid rgba(100, 100, 100, 0.3);
   border-radius: 10px;
-  background-color: #ccc;
+  background-color: rgba(204, 204, 204, 0.6);
+  backdrop-filter: blur(5px);
+  transition: all 0.3s ease;
 }
+
+.card:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
 .card span {
   opacity: 0.5;
   font-size: 24px;
 }
+
 .is-allow {
-  background-color: white;
+  background-color: rgba(255, 255, 255, 0.9);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
+
 .is-allow span {
   opacity: 1;
 }
+
 /*** 卡片动画 ***/
 @keyframes scaleDraw {
   0% {
@@ -109,14 +240,73 @@ html, body {
   }
 }
 
-/*** 卡槽 ***/
+/*** 待消除框区域 ***/
+.slot-area {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: 100%;
+  max-width: 400px;
+}
+
+/*** 卡槽 - 玻璃效果 ***/
 .card-slot {
-  margin-top: 20px;
-  padding: 10px 20px 10px 20px;
-  border: 1px solid #ccc;
-  height: 40px;
-  width: 280px;
+  position: relative;
+  padding: 15px 20px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 15px;
+  min-height: 60px;
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.slot-label {
+  position: absolute;
+  top: -10px;
+  left: 15px;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 2px 10px;
   border-radius: 10px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+}
+
+/*** 移出区域 ***/
+.removed-area {
+  position: relative;
+  padding: 15px 20px;
+  background: rgba(255, 100, 100, 0.1);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 100, 100, 0.2);
+  border-radius: 15px;
+  min-height: 60px;
+}
+
+.removed-label {
+  position: absolute;
+  top: -10px;
+  left: 15px;
+  background: rgba(255, 100, 100, 0.2);
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: rgba(255, 200, 200, 0.9);
+  backdrop-filter: blur(10px);
+}
+
+.removed-cards {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.removed-card {
+  position: relative;
+  opacity: 0.5;
 }
 
 /*** 主页样式 ***/
@@ -178,6 +368,7 @@ html, body {
   background: linear-gradient(45deg, #ff6b6b, #feca57);
   box-shadow: 0 4px 15px rgba(254, 202, 87, 0.4);
   transition: all 0.3s ease;
+  border: none;
 }
 
 .start-btn:hover {
@@ -254,296 +445,120 @@ html, body {
 .difficulty-info {
   text-align: center;
   font-size: 14px;
-  color: #666;
+  color: rgba(255, 255, 255, 0.7);
   margin-top: 5px;
 }
 
 /*** 游戏页面调整 ***/
 .game-page {
-  position: relative;
-  width: 100%;
-}
-
-select:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/*** 游戏页面新布局 ***/
-.game-page {
-  width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  box-sizing: border-box;
-  padding-top: 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  width: 100%;
+  height: 100%;
 }
 
-/*** 设置弹窗样式 ***/
-.settings-overlay {
+/*** 设置弹窗 ***/
+.settings-modal {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  justify-content: center;
-  align-items: center;
   z-index: 1000;
-}
-
-.settings-modal {
-  background: white;
-  border-radius: 16px;
-  padding: 0;
-  min-width: 320px;
-  max-width: 400px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-}
-
-.settings-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 24px;
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.settings-header h2 {
-  margin: 0;
-  font-size: 20px;
-  color: #333;
-}
-
-.close-btn {
-  width: 32px;
-  height: 32px;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #f5f5f5;
-  border-radius: 50%;
-  cursor: pointer;
-  font-size: 24px;
-  color: #666;
-  transition: all 0.2s ease;
 }
 
-.close-btn:hover {
-  background: #e0e0e0;
-  color: #333;
+.settings-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(5px);
 }
 
 .settings-content {
-  padding: 24px;
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  padding: 30px;
+  min-width: 300px;
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
-.setting-item {
+.settings-content h2 {
+  color: white;
+  text-align: center;
+  margin-bottom: 25px;
+  font-size: 24px;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.settings-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.setting-item:last-child {
-  margin-bottom: 0;
-  justify-content: center;
-}
-
-.setting-label {
+.settings-item span {
+  color: rgba(255, 255, 255, 0.9);
   font-size: 16px;
-  color: #333;
-  font-weight: 500;
 }
 
-.setting-toggle {
-  padding: 10px 20px;
-  background: #3498db;
+.music-toggle {
+  padding: 8px 20px;
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 20px;
-  color: white;
   cursor: pointer;
-  font-size: 14px;
   transition: all 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.setting-toggle:hover {
-  background: #2980b9;
+.music-toggle:hover {
+  background: rgba(255, 255, 255, 0.3);
   transform: scale(1.05);
 }
 
-.return-home-btn {
-  padding: 12px 40px;
-  background: #e74c3c;
-  font-size: 16px;
-  border-radius: 24px;
+.music-toggle span {
+  color: white;
+  font-size: 14px;
 }
 
-.return-home-btn:hover {
-  background: #c0392b;
-  background-image: none;
-}
-
-/*** 顶部状态栏 ***/
-.status-bar {
+.settings-actions {
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: 12px;
-  padding: 15px 20px;
-  width: 100%;
-  max-width: 800px;
-  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 25px;
 }
 
-.status-bar .btn {
+.settings-actions .btn {
   margin-bottom: 0;
-  margin-left: 0;
+  padding: 10px 25px;
   font-size: 14px;
-  padding: 12px 20px;
-  border-radius: 20px;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.status-bar .btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+.settings-actions .btn:first-child {
+  background: rgba(231, 76, 60, 0.6);
 }
 
-.status-bar .btn:active {
-  transform: translateY(0);
+.settings-actions .btn:first-child:hover {
+  background: rgba(192, 57, 43, 0.8);
 }
 
-/*** 分割线 ***/
-.divider {
-  width: 90%;
-  max-width: 800px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
-  margin: 10px 0;
-}
-
-/*** 关卡信息 ***/
-.level-info {
-  margin: 15px 0;
-}
-
-.level-title {
-  font-size: 28px;
-  color: white;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-  margin: 0;
-  text-align: center;
-}
-
-/*** 行列选择器 ***/
-.row-col-selector {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.selector-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: rgba(255, 255, 255, 0.15);
-  padding: 10px 20px;
-  border-radius: 25px;
-  backdrop-filter: blur(10px);
-}
-
-.selector-label {
-  font-size: 16px;
-  color: white;
-  font-weight: bold;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.selector-select {
-  padding: 8px 20px;
-  font-size: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #333;
-  cursor: pointer;
-  font-weight: bold;
-  outline: none;
-  transition: all 0.3s ease;
-  min-width: 80px;
-}
-
-.selector-select:hover {
-  border-color: #3498db;
-  box-shadow: 0 0 10px rgba(52, 152, 219, 0.3);
-}
-
-.selector-select:disabled {
+select:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.row-col-selector .difficulty-info {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 13px;
-  margin: 0;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-/*** 游戏内容容器 - 居中显示 ***/
-.game-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  width: 100%;
-  padding: 10px 0;
-}
-
-/*** 容器样式调整 ***/
-.wrap {
-  padding: 30px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-}
-
-/*** 卡片容器调整 ***/
-.container {
-  position: relative;
-  width: 320px;
-  height: 320px;
-  max-width: 500px;
-  margin: 0 auto;
-}
-
-/*** 卡槽调整 ***/
-.card-slot {
-  margin-top: 25px;
-  padding: 15px 25px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  height: 50px;
-  width: 340px;
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-/*** 移除旧的固定定位按钮样式 ***/
-.music-btn-game {
-  display: none;
-}
-
-.back-btn {
-  display: none;
 }

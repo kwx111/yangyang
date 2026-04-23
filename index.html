@@ -178,9 +178,11 @@
         /**
          * 设置卡片位置
          */
-        const setCardStyle = ({ x, y }) => {
+        const setCardStyle = ({ x, y, status }) => {
+          const zIndex = status === 1 ? 20 : 1;
           return `
             transform: translateX(${x}px) translateY(${y}px);
+            z-index: ${zIndex};
           `;
         }
         /**

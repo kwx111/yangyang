@@ -83,7 +83,13 @@
       </div>
       
       <!-- 开始游戏按钮 -->
-      <div class="start-btn btn" @click="startGame">开始游戏</div>
+      <div 
+        class="start-btn btn" 
+        :class="{ disabled: !canStartGame }"
+        @click="startGame"
+      >
+        开始游戏
+      </div>
     </div>
     
     <!-- 游戏页面 -->
@@ -292,12 +298,12 @@
           containerInfo: null,
           cardSlotInfo: null,
           isGameStarted: false,
-          difficulty: 'easy',
+          difficulty: null,
           isMusicOn: false,
           showSettings: false,
           removedCards: [],
           cardHistory: [],
-          gameMode: 'classic',
+          gameMode: null,
           selectedCard: null,
           timeLeft: 120,
           timerInterval: null
@@ -404,6 +410,27 @@
         });
 
         /**
+         * 是否选择了模式
+         */
+        const isModeSelected = computed(() => {
+          return data.gameMode !== null;
+        });
+
+        /**
+         * 是否选择了难度
+         */
+        const isDifficultySelected = computed(() => {
+          return data.difficulty !== null;
+        });
+
+        /**
+         * 是否可以开始游戏
+         */
+        const canStartGame = computed(() => {
+          return isModeSelected.value && isDifficultySelected.value;
+        });
+
+        /**
          * 切换音乐开关
          */
         const toggleMusic = () => {
@@ -447,6 +474,15 @@
          * 开始游戏（进入游戏页面）
          */
         const startGame = () => {
+          if (!canStartGame.value) {
+            if (!isModeSelected.value) {
+              alert('请先选择游戏模式！');
+            } else if (!isDifficultySelected.value) {
+              alert('请先选择游戏难度！');
+            }
+            return;
+          }
+          
           stopTimer();
           if (data.gameMode === 'entertainment') {
             if (data.difficulty === 'easy') {
@@ -472,9 +508,15 @@
           data.removedCards = [];
           data.showSettings = false;
           data.selectedCard = null;
-          // 等待DOM更新后获取DOM信息
+          // 等待DOM更新后获取DOM信息并初始化游戏
           setTimeout(() => {
             getDoMInfo();
+            // 初始化游戏
+            if (data.cards.length > 0) {
+              data.cards.length = 0;
+            }
+            data.select.clear();
+            init();
           }, 100);
         };
 
@@ -825,18 +867,24 @@
 
         /**
          * 获取可用的卡片网格（娱乐模式）
+         * 扩展网格，添加一圈空白区域，允许路径绕过边缘
          */
         const getCardGrid = () => {
+          // 创建一个比实际网格大2的网格（上下左右各扩展1）
+          const extendedRow = config.row + 2;
+          const extendedCol = config.col + 2;
           const grid = [];
-          for (let r = 0; r < config.row; r++) {
+          for (let r = 0; r < extendedRow; r++) {
             grid[r] = [];
-            for (let c = 0; c < config.col; c++) {
+            for (let c = 0; c < extendedCol; c++) {
+              // 扩展的区域默认为空（可以通过）
               grid[r][c] = null;
             }
           }
+          // 将实际卡片放入网格中（偏移1，因为扩展了一圈）
           data.cards.forEach(card => {
             if (!card.display && card.row !== undefined && card.col !== undefined) {
-              grid[card.row][card.col] = card;
+              grid[card.row + 1][card.col + 1] = card;
             }
           });
           return grid;
@@ -849,10 +897,11 @@
           if (card1.id === card2.id || card1.icon !== card2.icon) return false;
           
           const grid = getCardGrid();
-          const r1 = card1.row;
-          const c1 = card1.col;
-          const r2 = card2.row;
-          const c2 = card2.col;
+          // 坐标需要加1，因为网格扩展了一圈
+          const r1 = card1.row + 1;
+          const c1 = card1.col + 1;
+          const r2 = card2.row + 1;
+          const c2 = card2.col + 1;
           
           // 检查是否可以直接连接（0个拐点）
           if (canConnectDirect(grid, r1, c1, r2, c2)) return true;
@@ -867,10 +916,27 @@
         };
 
         /**
+         * 检查指定位置是否为空（可以通过）
+         */
+        const isEmpty = (grid, r, c) => {
+          const extendedRow = grid.length;
+          const extendedCol = grid[0].length;
+          // 检查是否在网格范围内
+          if (r < 0 || r >= extendedRow || c < 0 || c >= extendedCol) {
+            return false;
+          }
+          return grid[r][c] === null;
+        };
+
+        /**
          * 检查两点是否可以直接连接（同行或同列）
          */
         const canConnectDirect = (grid, r1, c1, r2, c2) => {
+          const extendedRow = grid.length;
+          const extendedCol = grid[0].length;
+          
           if (r1 === r2) {
+            // 同一行
             const min = Math.min(c1, c2);
             const max = Math.max(c1, c2);
             for (let c = min + 1; c < max; c++) {
@@ -879,6 +945,7 @@
             return true;
           }
           if (c1 === c2) {
+            // 同一列
             const min = Math.min(r1, r2);
             const max = Math.max(r1, r2);
             for (let r = min + 1; r < max; r++) {
@@ -893,14 +960,18 @@
          * 检查两点是否可以通过一个拐点连接
          */
         const canConnectOneCorner = (grid, r1, c1, r2, c2) => {
+          const extendedRow = grid.length;
+          const extendedCol = grid[0].length;
+          
           // 拐点1: (r1, c2)
-          if (grid[r1][c2] === null) {
+          // 检查拐点是否在网格范围内且为空
+          if (r1 >= 0 && r1 < extendedRow && c2 >= 0 && c2 < extendedCol && grid[r1][c2] === null) {
             if (canConnectDirect(grid, r1, c1, r1, c2) && canConnectDirect(grid, r1, c2, r2, c2)) {
               return true;
             }
           }
           // 拐点2: (r2, c1)
-          if (grid[r2][c1] === null) {
+          if (r2 >= 0 && r2 < extendedRow && c1 >= 0 && c1 < extendedCol && grid[r2][c1] === null) {
             if (canConnectDirect(grid, r1, c1, r2, c1) && canConnectDirect(grid, r2, c1, r2, c2)) {
               return true;
             }
@@ -912,17 +983,20 @@
          * 检查两点是否可以通过两个拐点连接
          */
         const canConnectTwoCorners = (grid, r1, c1, r2, c2) => {
+          const extendedRow = grid.length;
+          const extendedCol = grid[0].length;
+          
           // 扫描所有可能的中间点
-          // 水平方向扫描r1行
-          for (let c = 0; c < config.col; c++) {
+          // 水平方向扫描r1行（整个扩展网格）
+          for (let c = 0; c < extendedCol; c++) {
             if (c !== c1 && grid[r1][c] === null) {
               if (canConnectDirect(grid, r1, c1, r1, c) && canConnectOneCorner(grid, r1, c, r2, c2)) {
                 return true;
               }
             }
           }
-          // 垂直方向扫描c1列
-          for (let r = 0; r < config.row; r++) {
+          // 垂直方向扫描c1列（整个扩展网格）
+          for (let r = 0; r < extendedRow; r++) {
             if (r !== r1 && grid[r][c1] === null) {
               if (canConnectDirect(grid, r1, c1, r, c1) && canConnectOneCorner(grid, r, c1, r2, c2)) {
                 return true;
@@ -1111,7 +1185,10 @@
           handleUndo,
           handleRemove,
           canUndo,
-          canRemove
+          canRemove,
+          isModeSelected,
+          isDifficultySelected,
+          canStartGame
         }
       }
     }

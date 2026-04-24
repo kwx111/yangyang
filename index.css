@@ -715,3 +715,129 @@ select:disabled {
 .entertainment-wrap .container .card.selected:hover {
   transform: scale(1.05);
 }
+
+/*** 迷雾模式样式 ***/
+.fog-mode-selector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.fog-toggle-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.fog-label {
+  font-size: 20px;
+  color: white;
+  font-weight: bold;
+  margin: 0;
+}
+
+.fog-toggle {
+  position: relative;
+  width: 60px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 15px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.fog-toggle:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.fog-toggle.active {
+  background: linear-gradient(45deg, #9b59b6, #8e44ad);
+  border-color: #8e44ad;
+}
+
+.fog-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.fog-toggle.active .fog-toggle-thumb {
+  left: 32px;
+}
+
+.fog-desc {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 5px;
+  text-align: center;
+}
+
+/*** 迷雾遮挡卡片样式 ***/
+.fog-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.fog-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #2c3e50 0%, #1a252f 100%);
+  z-index: 10;
+  border-radius: 8px;
+}
+
+.fog-card::after {
+  content: '❓';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 20px;
+  z-index: 11;
+  opacity: 0.5;
+}
+
+.fog-card .card {
+  opacity: 0;
+}
+
+.fog-card.is-allow::before {
+  background: linear-gradient(135deg, rgba(44, 62, 80, 0.5) 0%, rgba(26, 37, 47, 0.5) 100%);
+}
+
+.fog-card.is-allow::after {
+  opacity: 0.3;
+}
+
+/*** 迷雾解除动画 ***/
+@keyframes fogReveal {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+.fog-reveal::before {
+  animation: fogReveal 0.5s ease forwards;
+}
+
+.fog-reveal::after {
+  animation: fogReveal 0.5s ease forwards;
+}

@@ -567,3 +567,137 @@ select:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/*** 模式选择 ***/
+.mode-selector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.mode-label {
+  font-size: 20px;
+  color: white;
+  font-weight: bold;
+}
+
+.mode-btns {
+  display: flex;
+  gap: 20px;
+}
+
+.mode-btn {
+  font-size: 16px;
+  padding: 12px 30px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  transition: all 0.3s ease;
+}
+
+.mode-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  background-image: none;
+}
+
+.mode-btn.active {
+  background: linear-gradient(45deg, #9b59b6, #8e44ad);
+  border-color: #8e44ad;
+  box-shadow: 0 0 15px rgba(155, 89, 182, 0.5);
+}
+
+.mode-btn.active:hover {
+  background: linear-gradient(45deg, #9b59b6, #8e44ad);
+  background-image: none;
+}
+
+.mode-desc {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 10px;
+  text-align: center;
+}
+
+/*** 娱乐模式信息 ***/
+.entertainment-info {
+  text-align: center;
+}
+
+.entertainment-info h1 {
+  font-size: 24px;
+  color: white;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  margin-bottom: 12px;
+}
+
+.timer-display {
+  font-size: 20px;
+  color: white;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.timer-display span {
+  display: inline-block;
+  padding: 8px 20px;
+  background: rgba(52, 152, 219, 0.8);
+  border-radius: 20px;
+  transition: all 0.3s ease;
+}
+
+.timer-display .time-warning {
+  background: rgba(231, 76, 60, 0.9);
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+/*** 娱乐模式卡片选中状态 ***/
+.card.selected {
+  box-shadow: 0 0 20px rgba(52, 152, 219, 0.8), 0 0 40px rgba(52, 152, 219, 0.4);
+  border-color: #3498db !important;
+  transform: scale(1.05);
+}
+
+.card.selected span {
+  animation: bounce 0.5s ease infinite;
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/*** 娱乐模式包装器 ***/
+.entertainment-wrap {
+  padding: 20px;
+}
+
+.entertainment-wrap .container .card-wrap {
+  transition: all 0.3s ease;
+}
+
+.entertainment-wrap .container .card {
+  position: relative;
+}
+
+.entertainment-wrap .container .card:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.entertainment-wrap .container .card.selected:hover {
+  transform: scale(1.05);
+}

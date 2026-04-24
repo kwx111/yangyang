@@ -710,7 +710,7 @@
         /**
          * 初始化迷雾模式
          * 确保：
-         * 1. 顶层卡片可见
+         * 1. 开局大半卡牌被迷雾遮挡，仅露出顶层少量待消除物
          * 2. 可见卡片中有可以消除的组合
          * 3. 随着消除进行，新解锁的卡片也能使得游戏继续
          */
@@ -719,11 +719,15 @@
           
           const allCards = data.cards.filter(card => !card.display);
           
-          // 第一步：找出所有顶层卡片（not = true）
-          const topLevelCards = allCards.filter(card => card.not);
+          if (allCards.length === 0) return;
           
-          // 如果顶层卡片太少，需要调整策略
-          // 我们需要确保有足够的可见卡片，并且这些卡片有可以消除的组合
+          // 第一步：将所有卡片加入迷雾
+          allCards.forEach(card => {
+            data.fogCards.add(card.id);
+          });
+          
+          // 第二步：找出所有顶层卡片（not = true）
+          const topLevelCards = allCards.filter(card => card.not);
           
           // 统计所有卡片的图标分布
           const iconCount = {};
@@ -736,76 +740,92 @@
           
           // 如果没有可以消除的图标（理论上不应该发生，因为卡片都是3的倍数生成的）
           if (iconsWithEnoughCount.length === 0) {
-            // 将所有卡片都加入迷雾（除了最后几张）
+            // 解锁最后几张卡片
             const cardsToReveal = Math.min(3, allCards.length);
-            allCards.slice(0, allCards.length - cardsToReveal).forEach(card => {
-              data.fogCards.add(card.id);
+            allCards.slice(allCards.length - cardsToReveal).forEach(card => {
+              data.fogCards.delete(card.id);
             });
             return;
           }
           
-          // 目标：确保可见的卡片中有至少一些可以消除的组合
+          // 第三步：选择要露出的卡片
           // 策略：
-          // 1. 先将所有被遮挡的卡片（not = false）加入迷雾
-          // 2. 检查顶层卡片中是否有可以消除的组合
-          // 3. 如果没有，需要从被遮挡的卡片中解锁一些
+          // 1. 优先选择顶层卡片（not = true）
+          // 2. 确保露出的卡片中有可以消除的组合（至少3个相同图标）
+          // 3. 只露出少量卡片，大部分保持迷雾状态
           
-          // 第一步：将所有被遮挡的卡片加入迷雾
-          allCards.forEach(card => {
-            if (!card.not) {
-              data.fogCards.add(card.id);
-            }
-          });
-          
-          // 第二步：检查顶层卡片中是否有可以消除的组合
+          // 统计顶层卡片的图标分布
           const topLevelIconCount = {};
           topLevelCards.forEach(card => {
             topLevelIconCount[card.icon] = (topLevelIconCount[card.icon] || 0) + 1;
           });
           
-          // 检查是否有图标在顶层卡片中出现至少3次
-          const hasEliminableInTop = Object.keys(topLevelIconCount).some(
-            icon => topLevelIconCount[icon] >= 3
-          );
+          // 找出最佳目标图标
+          // 优先选择：在顶层卡片中数量最多，且总数量 >= 3 的图标
+          let targetIcon = null;
+          let bestScore = 0;
           
-          // 如果顶层卡片中没有可以消除的组合，需要解锁一些卡片
-          if (!hasEliminableInTop) {
-            // 找出需要解锁的图标
-            // 优先选择在顶层卡片中已经有一些的图标
-            let targetIcon = null;
-            let maxCountInTop = 0;
-            
-            iconsWithEnoughCount.forEach(icon => {
-              const countInTop = topLevelIconCount[icon] || 0;
-              if (countInTop > maxCountInTop) {
-                maxCountInTop = countInTop;
-                targetIcon = icon;
-              }
-            });
-            
-            // 如果没有找到，选择第一个有足够数量的图标
-            if (!targetIcon) {
-              targetIcon = iconsWithEnoughCount[0];
+          iconsWithEnoughCount.forEach(icon => {
+            const countInTop = topLevelIconCount[icon] || 0;
+            const totalCount = iconCount[icon];
+            // 评分：顶层数量 * 10 + 总数量
+            const score = countInTop * 10 + totalCount;
+            if (score > bestScore) {
+              bestScore = score;
+              targetIcon = icon;
             }
-            
-            // 找出需要解锁的卡片数量（需要至少3个）
-            const neededCount = 3 - (topLevelIconCount[targetIcon] || 0);
-            
-            if (neededCount > 0) {
-              // 从被遮挡的卡片中找出该图标的卡片
-              const hiddenCardsWithTargetIcon = allCards.filter(
-                card => card.icon === targetIcon && !card.not
-              );
-              
-              // 解锁需要的卡片
-              const cardsToReveal = hiddenCardsWithTargetIcon.slice(0, neededCount);
-              cardsToReveal.forEach(card => {
-                data.fogCards.delete(card.id);
-              });
-            }
+          });
+          
+          // 如果没有找到，选择第一个有足够数量的图标
+          if (!targetIcon) {
+            targetIcon = iconsWithEnoughCount[0];
           }
           
-          // 额外确保：至少有一些卡片可见
+          // 第四步：露出卡片
+          // 首先，找出该图标的所有卡片
+          const allTargetIconCards = allCards.filter(card => card.icon === targetIcon);
+          
+          // 优先露出顶层卡片（not = true）
+          const topTargetCards = allTargetIconCards.filter(card => card.not);
+          const nonTopTargetCards = allTargetIconCards.filter(card => !card.not);
+          
+          // 需要露出至少3个该图标的卡片
+          const neededCount = 3;
+          let revealedCount = 0;
+          
+          // 先露出顶层的目标图标卡片
+          topTargetCards.forEach(card => {
+            if (revealedCount < neededCount) {
+              data.fogCards.delete(card.id);
+              revealedCount++;
+            }
+          });
+          
+          // 如果顶层的目标图标卡片不够，再露出非顶层的
+          if (revealedCount < neededCount) {
+            nonTopTargetCards.forEach(card => {
+              if (revealedCount < neededCount) {
+                data.fogCards.delete(card.id);
+                revealedCount++;
+              }
+            });
+          }
+          
+          // 第五步：额外露出一些其他顶层卡片，让游戏看起来更自然
+          // 但不要露出太多，保持迷雾效果
+          const otherTopCards = topLevelCards.filter(
+            card => card.icon !== targetIcon && data.fogCards.has(card.id)
+          );
+          
+          // 随机露出1-2个其他顶层卡片
+          const extraCardsToReveal = Math.min(2, otherTopCards.length);
+          // 随机选择
+          const shuffledOtherTopCards = [...otherTopCards].sort(() => Math.random() - 0.5);
+          shuffledOtherTopCards.slice(0, extraCardsToReveal).forEach(card => {
+            data.fogCards.delete(card.id);
+          });
+          
+          // 第六步：确保至少有一些卡片可见（兜底逻辑）
           const visibleCards = allCards.filter(card => !data.fogCards.has(card.id));
           if (visibleCards.length === 0) {
             // 如果没有可见卡片，解锁最后几张卡片

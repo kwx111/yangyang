@@ -783,7 +783,6 @@ select:disabled {
 
 /*** 迷雾遮挡卡片样式 ***/
 .fog-card {
-  position: relative;
   overflow: hidden;
 }
 
@@ -812,14 +811,6 @@ select:disabled {
 
 .fog-card .card {
   opacity: 0;
-}
-
-.fog-card.is-allow::before {
-  background: linear-gradient(135deg, rgba(44, 62, 80, 0.5) 0%, rgba(26, 37, 47, 0.5) 100%);
-}
-
-.fog-card.is-allow::after {
-  opacity: 0.3;
 }
 
 /*** 迷雾解除动画 ***/

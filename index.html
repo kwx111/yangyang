@@ -22,8 +22,32 @@
       <!-- 标题 -->
       <h1 class="game-title">羊了个羊</h1>
       
-      <!-- 开始游戏按钮 -->
-      <div class="start-btn btn" @click="startGame">开始游戏</div>
+      <!-- 模式选择 -->
+      <div class="mode-selector">
+        <p class="mode-label">选择模式：</p>
+        <div class="mode-btns">
+          <div 
+            class="mode-btn btn" 
+            :class="{ active: gameMode === 'classic' }"
+            @click="selectMode('classic')"
+          >
+            经典模式
+          </div>
+          <div 
+            class="mode-btn btn" 
+            :class="{ active: gameMode === 'entertainment' }"
+            @click="selectMode('entertainment')"
+          >
+            娱乐模式
+          </div>
+        </div>
+        <p class="mode-desc" v-if="gameMode === 'classic'">
+          经典模式：点击卡片放入卡槽，3个相同卡片消除
+        </p>
+        <p class="mode-desc" v-if="gameMode === 'entertainment'">
+          娱乐模式：连连看玩法，点击相同图案可消除
+        </p>
+      </div>
       
       <!-- 难度选择 -->
       <div class="difficulty-selector">
@@ -44,13 +68,22 @@
             困难模式
           </div>
         </div>
-        <p class="difficulty-desc" v-if="difficulty === 'easy'">
+        <p class="difficulty-desc" v-if="gameMode === 'classic' && difficulty === 'easy'">
           简单模式：行列数最大为3，游戏内无法修改为3以上
         </p>
-        <p class="difficulty-desc" v-if="difficulty === 'hard'">
+        <p class="difficulty-desc" v-if="gameMode === 'classic' && difficulty === 'hard'">
           困难模式：行列数最小为4，游戏内无法修改为3以下
         </p>
+        <p class="difficulty-desc" v-if="gameMode === 'entertainment' && difficulty === 'easy'">
+          简单模式：5×5网格，限时120秒
+        </p>
+        <p class="difficulty-desc" v-if="gameMode === 'entertainment' && difficulty === 'hard'">
+          困难模式：7×7网格，限时60秒
+        </p>
       </div>
+      
+      <!-- 开始游戏按钮 -->
+      <div class="start-btn btn" @click="startGame">开始游戏</div>
     </div>
     
     <!-- 游戏页面 -->
@@ -60,10 +93,10 @@
         <div class="header-left">
           <span class="btn" @click="handleStart">开始游戏</span>
           <span class="btn" @click="handleReset">重置</span>
-          <span class="btn" @click="handleSwitch('prev')">上一关</span>
-          <span class="btn" @click="handleSwitch('next')">下一关</span>
-          <span class="btn" @click="handleUndo" :disabled="!canUndo">撤回</span>
-          <span class="btn" @click="handleRemove" :disabled="!canRemove">移出</span>
+          <span class="btn" @click="handleSwitch('prev')" v-if="gameMode === 'classic'">上一关</span>
+          <span class="btn" @click="handleSwitch('next')" v-if="gameMode === 'classic'">下一关</span>
+          <span class="btn" @click="handleUndo" :disabled="!canUndo" v-if="gameMode === 'classic'">撤回</span>
+          <span class="btn" @click="handleRemove" :disabled="!canRemove" v-if="gameMode === 'classic'">移出</span>
           <span class="btn" @click="openSettings">设置</span>
         </div>
       </header>
@@ -73,37 +106,51 @@
       
       <!-- 关卡信息和行列选择 -->
       <div class="level-info">
-        <h1>第 {{ level }} 关</h1>
-        <div class="row-col-selector">
-          <span>行:</span>
-          <select v-model="config.row" :disabled="isRowDisabled">
-            <option :value ="item" v-for="item in availableRows" :key="item">{{ item }}</option>
-          </select>
-          <span>列:</span>
-          <select v-model="config.col" :disabled="isColDisabled">
-            <option :value ="item" v-for="item in availableCols" :key="item">{{ item }}</option>
-          </select>
+        <div v-if="gameMode === 'classic'">
+          <h1>第 {{ level }} 关</h1>
+          <div class="row-col-selector">
+            <span>行:</span>
+            <select v-model="config.row" :disabled="isRowDisabled">
+              <option :value ="item" v-for="item in availableRows" :key="item">{{ item }}</option>
+            </select>
+            <span>列:</span>
+            <select v-model="config.col" :disabled="isColDisabled">
+              <option :value ="item" v-for="item in availableCols" :key="item">{{ item }}</option>
+            </select>
+          </div>
+          <p class="difficulty-info" v-if="difficulty === 'easy'">
+            当前：简单模式（行列数最大为3）
+          </p>
+          <p class="difficulty-info" v-if="difficulty === 'hard'">
+            当前：困难模式（行列数最小为4）
+          </p>
         </div>
-        <p class="difficulty-info" v-if="difficulty === 'easy'">
-          当前：简单模式（行列数最大为3）
-        </p>
-        <p class="difficulty-info" v-if="difficulty === 'hard'">
-          当前：困难模式（行列数最小为4）
-        </p>
+        <div v-else class="entertainment-info">
+          <h1>娱乐模式</h1>
+          <div class="timer-display">
+            <span :class="{ 'time-warning': timeLeft <= 10 }">剩余时间: {{ timeLeft }}秒</span>
+          </div>
+          <p class="difficulty-info" v-if="difficulty === 'easy'">
+            当前：简单模式（5×5网格）
+          </p>
+          <p class="difficulty-info" v-if="difficulty === 'hard'">
+            当前：困难模式（7×7网格）
+          </p>
+        </div>
       </div>
       
       <!-- 游戏区域容器 -->
       <div class="game-area">
         <!-- 游戏容器 -->
         <div class="game-container">
-          <div class="wrap">
+          <div class="wrap" :class="{ 'entertainment-wrap': gameMode === 'entertainment' }">
             <div class="container" :style="setContainerStyle()">
               <div class="card-wrap"
                 v-for="(item, index) in cards" 
                 :key="index"  
                 :style="setCardStyle(item)">
                 <div class="card" 
-                  :class="[item.not && 'is-allow', item.id]"
+                  :class="[item.not && 'is-allow', item.id, { selected: selectedCard && selectedCard.id === item.id }]"
                   :style="setAnimation(item)"
                   @click="clickCard(item, index)"
                 >
@@ -114,8 +161,8 @@
           </div>
         </div>
         
-        <!-- 待消除框区域 -->
-        <div class="slot-area">
+        <!-- 待消除框区域（仅经典模式显示） -->
+        <div class="slot-area" v-if="gameMode === 'classic'">
           <!-- 卡槽 -->
           <div class="card-slot">
             <div class="slot-label">待消除</div>
@@ -249,7 +296,11 @@
           isMusicOn: false,
           showSettings: false,
           removedCards: [],
-          cardHistory: []
+          cardHistory: [],
+          gameMode: 'classic',
+          selectedCard: null,
+          timeLeft: 120,
+          timerInterval: null
         });
 
         /**
@@ -365,21 +416,62 @@
         };
 
         /**
+         * 开始计时器
+         */
+        const startTimer = () => {
+          if (data.timerInterval) {
+            clearInterval(data.timerInterval);
+          }
+          data.timerInterval = setInterval(() => {
+            data.timeLeft--;
+            if (data.timeLeft <= 0) {
+              clearInterval(data.timerInterval);
+              data.timerInterval = null;
+              alert('时间到！游戏失败，重新开始');
+              handleReset();
+            }
+          }, 1000);
+        };
+
+        /**
+         * 停止计时器
+         */
+        const stopTimer = () => {
+          if (data.timerInterval) {
+            clearInterval(data.timerInterval);
+            data.timerInterval = null;
+          }
+        };
+
+        /**
          * 开始游戏（进入游戏页面）
          */
         const startGame = () => {
-          // 根据难度设置默认行列数
-          if (data.difficulty === 'easy') {
-            config.row = 3;
-            config.col = 3;
+          stopTimer();
+          if (data.gameMode === 'entertainment') {
+            if (data.difficulty === 'easy') {
+              config.row = 5;
+              config.col = 5;
+              data.timeLeft = 120;
+            } else {
+              config.row = 7;
+              config.col = 7;
+              data.timeLeft = 60;
+            }
           } else {
-            config.row = 4;
-            config.col = 4;
+            if (data.difficulty === 'easy') {
+              config.row = 3;
+              config.col = 3;
+            } else {
+              config.row = 4;
+              config.col = 4;
+            }
           }
           data.isGameStarted = true;
           data.cardHistory = [];
           data.removedCards = [];
           data.showSettings = false;
+          data.selectedCard = null;
           // 等待DOM更新后获取DOM信息
           setTimeout(() => {
             getDoMInfo();
@@ -502,6 +594,7 @@
          * 返回主页
          */
         const backToHome = () => {
+          stopTimer();
           data.isGameStarted = false;
           data.showSettings = false;
           // 清空游戏状态
@@ -509,6 +602,14 @@
           data.select.clear();
           data.cardHistory = [];
           data.removedCards = [];
+          data.selectedCard = null;
+        };
+
+        /**
+         * 选择模式
+         */
+        const selectMode = (mode) => {
+          data.gameMode = mode;
         };
 
         /**
@@ -525,14 +626,84 @@
         const init = () => {
           console.log('init game--->', icons.value);
           data.select.clear();
-          for(const i in icons.value) {
-            // 随机3的倍数
-            const rounds = defaultRounds[Math.floor(Math.random() * defaultRounds.length)];
-            for(let k = 0; k < rounds; k++) {
-              createCardInfo(icons.value[i]);
+          
+          if (data.gameMode === 'entertainment') {
+            initEntertainment();
+          } else {
+            for(const i in icons.value) {
+              // 随机3的倍数
+              const rounds = defaultRounds[Math.floor(Math.random() * defaultRounds.length)];
+              for(let k = 0; k < rounds; k++) {
+                createCardInfo(icons.value[i]);
+              }
+            }
+            checkShading();
+          }
+        }
+
+        /**
+         * 初始化娱乐模式（连连看）
+         */
+        const initEntertainment = () => {
+          const totalCards = config.row * config.col;
+          const pairCount = Math.floor(totalCards / 2);
+          
+          // 确定使用的图标数量
+          const iconsToUse = defaultIcons.slice(0, Math.min(pairCount, defaultIcons.length));
+          
+          // 创建成对的卡片
+          let cardPairs = [];
+          for (let i = 0; i < pairCount; i++) {
+            const icon = iconsToUse[i % iconsToUse.length];
+            cardPairs.push(icon, icon);
+          }
+          
+          // 如果是奇数，额外添加一个（但实际应该是偶数）
+          if (totalCards % 2 !== 0) {
+            cardPairs.push(iconsToUse[0]);
+          }
+          
+          // 打乱顺序
+          for (let i = cardPairs.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cardPairs[i], cardPairs[j]] = [cardPairs[j], cardPairs[i]];
+          }
+          
+          // 创建卡片网格
+          let cardIndex = 0;
+          for (let row = 0; row < config.row; row++) {
+            for (let col = 0; col < config.col; col++) {
+              if (cardIndex < cardPairs.length) {
+                createEntertainmentCardInfo(cardPairs[cardIndex], row, col);
+                cardIndex++;
+              }
             }
           }
-          checkShading();
+          
+          data.selectedCard = null;
+          // 娱乐模式开始计时
+          startTimer();
+        }
+
+        /**
+         * 创建娱乐模式卡片属性
+         */
+        const createEntertainmentCardInfo = (icon, row, col) => {
+          const x = col * config.base;
+          const y = row * config.base;
+          
+          data.cards.push({
+            id: randomCreateId(6),
+            icon,
+            x,
+            y,
+            row,
+            col,
+            not: true,
+            status: 0,
+            clear: false,
+            display: false
+          });
         }
 
         /**
@@ -596,11 +767,18 @@
          * 开始游戏
          */
         const handleStart = () => {
-          if(data.cards.length) {
+          if (data.cards.length) {
             window.alert('游戏中');
             return;
           }
           audio.play();
+          if (data.gameMode === 'entertainment') {
+            if (data.difficulty === 'easy') {
+              data.timeLeft = 120;
+            } else {
+              data.timeLeft = 60;
+            }
+          }
           init();
         }        
         
@@ -608,6 +786,15 @@
          * 重置游戏
          */
         const handleReset = () => {
+          stopTimer();
+          if (data.gameMode === 'entertainment') {
+            if (data.difficulty === 'easy') {
+              data.timeLeft = 120;
+            } else {
+              data.timeLeft = 60;
+            }
+            data.selectedCard = null;
+          }
           // 清空已有的卡片
           data.cards.length = 0;
           data.select.clear();
@@ -637,44 +824,198 @@
         }
 
         /**
+         * 获取可用的卡片网格（娱乐模式）
+         */
+        const getCardGrid = () => {
+          const grid = [];
+          for (let r = 0; r < config.row; r++) {
+            grid[r] = [];
+            for (let c = 0; c < config.col; c++) {
+              grid[r][c] = null;
+            }
+          }
+          data.cards.forEach(card => {
+            if (!card.display && card.row !== undefined && card.col !== undefined) {
+              grid[card.row][card.col] = card;
+            }
+          });
+          return grid;
+        };
+
+        /**
+         * 检查两个卡片是否可以连接（连连看算法）
+         */
+        const canConnect = (card1, card2) => {
+          if (card1.id === card2.id || card1.icon !== card2.icon) return false;
+          
+          const grid = getCardGrid();
+          const r1 = card1.row;
+          const c1 = card1.col;
+          const r2 = card2.row;
+          const c2 = card2.col;
+          
+          // 检查是否可以直接连接（0个拐点）
+          if (canConnectDirect(grid, r1, c1, r2, c2)) return true;
+          
+          // 检查是否可以通过一个拐点连接
+          if (canConnectOneCorner(grid, r1, c1, r2, c2)) return true;
+          
+          // 检查是否可以通过两个拐点连接
+          if (canConnectTwoCorners(grid, r1, c1, r2, c2)) return true;
+          
+          return false;
+        };
+
+        /**
+         * 检查两点是否可以直接连接（同行或同列）
+         */
+        const canConnectDirect = (grid, r1, c1, r2, c2) => {
+          if (r1 === r2) {
+            const min = Math.min(c1, c2);
+            const max = Math.max(c1, c2);
+            for (let c = min + 1; c < max; c++) {
+              if (grid[r1][c] !== null) return false;
+            }
+            return true;
+          }
+          if (c1 === c2) {
+            const min = Math.min(r1, r2);
+            const max = Math.max(r1, r2);
+            for (let r = min + 1; r < max; r++) {
+              if (grid[r][c1] !== null) return false;
+            }
+            return true;
+          }
+          return false;
+        };
+
+        /**
+         * 检查两点是否可以通过一个拐点连接
+         */
+        const canConnectOneCorner = (grid, r1, c1, r2, c2) => {
+          // 拐点1: (r1, c2)
+          if (grid[r1][c2] === null) {
+            if (canConnectDirect(grid, r1, c1, r1, c2) && canConnectDirect(grid, r1, c2, r2, c2)) {
+              return true;
+            }
+          }
+          // 拐点2: (r2, c1)
+          if (grid[r2][c1] === null) {
+            if (canConnectDirect(grid, r1, c1, r2, c1) && canConnectDirect(grid, r2, c1, r2, c2)) {
+              return true;
+            }
+          }
+          return false;
+        };
+
+        /**
+         * 检查两点是否可以通过两个拐点连接
+         */
+        const canConnectTwoCorners = (grid, r1, c1, r2, c2) => {
+          // 扫描所有可能的中间点
+          // 水平方向扫描r1行
+          for (let c = 0; c < config.col; c++) {
+            if (c !== c1 && grid[r1][c] === null) {
+              if (canConnectDirect(grid, r1, c1, r1, c) && canConnectOneCorner(grid, r1, c, r2, c2)) {
+                return true;
+              }
+            }
+          }
+          // 垂直方向扫描c1列
+          for (let r = 0; r < config.row; r++) {
+            if (r !== r1 && grid[r][c1] === null) {
+              if (canConnectDirect(grid, r1, c1, r, c1) && canConnectOneCorner(grid, r, c1, r2, c2)) {
+                return true;
+              }
+            }
+          }
+          return false;
+        };
+
+        /**
+         * 消除两张卡片
+         */
+        const eliminateCards = (card1, card2) => {
+          card1.clear = true;
+          card2.clear = true;
+          
+          setTimeout(() => {
+            card1.display = true;
+            card2.display = true;
+            
+            // 检查是否全部消除
+            const remainingCards = data.cards.filter(card => !card.display);
+            if (remainingCards.length === 0) {
+              stopTimer();
+              alert('恭喜 🎉🎉 通关啦！');
+              handleReset();
+            }
+          }, config.animationTime - 100);
+        };
+
+        /**
          * 点击卡片
          */
         const clickCard = async (item, index) => {
-          // 卡槽中的卡片不允许点击
-          if(item.status === 1) return;
-
+          // 已消除的卡片不允许点击
+          if (item.display) return;
+          
           // 播放点击音乐
           audio.rePlayClickBgm();
 
-          const length = selectLength.value;
-          const { selectMaxLength } = config;
-          if(item.not && length < selectMaxLength) {
-            const cards = data.cards;
-            const currentCard = cards[index];
-            
-            // 记录原始位置用于撤回
-            data.cardHistory.push({
-              card: currentCard,
-              originalX: currentCard.x,
-              originalY: currentCard.y
-            });
-            
-            currentCard.status = 1;
-
-            // 刷新卡槽位置
-            await refreshCardPosition(currentCard);
-            // 刷新被遮挡卡片
-            checkShading();
-          };
-
-           // 校验卡片卡槽卡片数量长度
-          setTimeout(() => {
-            if(selectLength.value >= config.selectMaxLength) {
-              alert('游戏失败 重新开始');
-              handleReset();
+          if (data.gameMode === 'entertainment') {
+            // 娱乐模式（连连看）
+            if (data.selectedCard === null) {
+              // 第一次点击，选中卡片
+              data.selectedCard = item;
+            } else {
+              // 第二次点击
+              if (data.selectedCard.id === item.id) {
+                // 点击同一张卡片，取消选中
+                data.selectedCard = null;
+              } else if (canConnect(data.selectedCard, item)) {
+                // 可以连接，消除两张卡片
+                eliminateCards(data.selectedCard, item);
+                data.selectedCard = null;
+              } else {
+                // 不能连接，选中新的卡片
+                data.selectedCard = item;
+              }
             }
-          }, config.animationTime);
+          } else {
+            // 经典模式
+            // 卡槽中的卡片不允许点击
+            if (item.status === 1) return;
 
+            const length = selectLength.value;
+            const { selectMaxLength } = config;
+            if (item.not && length < selectMaxLength) {
+              const cards = data.cards;
+              const currentCard = cards[index];
+              
+              // 记录原始位置用于撤回
+              data.cardHistory.push({
+                card: currentCard,
+                originalX: currentCard.x,
+                originalY: currentCard.y
+              });
+              
+              currentCard.status = 1;
+
+              // 刷新卡槽位置
+              await refreshCardPosition(currentCard);
+              // 刷新被遮挡卡片
+              checkShading();
+            };
+
+             // 校验卡片卡槽卡片数量长度
+            setTimeout(() => {
+              if (selectLength.value >= config.selectMaxLength) {
+                alert('游戏失败 重新开始');
+                handleReset();
+              }
+            }, config.animationTime);
+          }
         }
 
         /**
@@ -763,6 +1104,7 @@
           toggleMusic,
           startGame,
           backToHome,
+          selectMode,
           selectDifficulty,
           openSettings,
           closeSettings,

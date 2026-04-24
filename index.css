@@ -382,6 +382,20 @@ html, body {
   background: linear-gradient(45deg, #ff6b6b, #feca57);
 }
 
+.start-btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.start-btn.disabled:hover {
+  transform: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.2);
+}
+
 /*** 难度选择 ***/
 .difficulty-selector {
   display: flex;

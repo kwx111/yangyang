@@ -11,42 +11,102 @@
 </head>
 <body>
   <div id="app">
-    <h1>第 {{ level }} 关</h1>
-    <header>
-      <span class="btn" @click="handleStart">开始游戏</span>
-      <span class="btn" @click="handleReset">重置</span>
-      <span class="btn" @click="handleSwitch('prev')">上一关</span>
-      <span class="btn" @click="handleSwitch('next')">下一关</span>
-      <p class="center">
-        行: 
-        <select v-model="config.row">
-          <option :value ="item" v-for="item in [3,4,5,6,7,8]">{{ item }}</option>
-        </select>
-        列: 
-        <select v-model="config.col">
-          <option :value ="item" v-for="item in [3,4,5,6,7,8]">{{ item }}</option>
-        </select>
-      </p>
-    </header>
-    <!-- 容器 -->
-    <div class="wrap">
-      <div class="container" :style="setContainerStyle()">
-        <div class="card-wrap"
-          v-for="(item, index) in cards" 
-          :key="index"  
-          :style="setCardStyle(item)">
-          <div class="card" 
-            :class="[item.not && 'is-allow', item.id]"
-            :style="setAnimation(item)"
-            @click="clickCard(item, index)"
+    <!-- 主页 -->
+    <div v-if="!isGameStarted" class="home-page">
+      <!-- 左上角音乐控制按钮 -->
+      <div class="music-btn" @click="toggleMusic">
+        <span v-if="isMusicOn">🎵</span>
+        <span v-else>🔇</span>
+      </div>
+      
+      <!-- 标题 -->
+      <h1 class="game-title">羊了个羊</h1>
+      
+      <!-- 开始游戏按钮 -->
+      <div class="start-btn btn" @click="startGame">开始游戏</div>
+      
+      <!-- 难度选择 -->
+      <div class="difficulty-selector">
+        <p class="difficulty-label">选择难度：</p>
+        <div class="difficulty-btns">
+          <div 
+            class="difficulty-btn btn" 
+            :class="{ active: difficulty === 'easy' }"
+            @click="selectDifficulty('easy')"
           >
-            <span>{{ item.icon }}</span>
+            简单模式
+          </div>
+          <div 
+            class="difficulty-btn btn" 
+            :class="{ active: difficulty === 'hard' }"
+            @click="selectDifficulty('hard')"
+          >
+            困难模式
+          </div>
+        </div>
+        <p class="difficulty-desc" v-if="difficulty === 'easy'">
+          简单模式：行列数最大为3，游戏内无法修改为3以上
+        </p>
+        <p class="difficulty-desc" v-if="difficulty === 'hard'">
+          困难模式：行列数最小为4，游戏内无法修改为3以下
+        </p>
+      </div>
+    </div>
+    
+    <!-- 游戏页面 -->
+    <div v-else class="game-page">
+      <!-- 左上角音乐控制按钮 -->
+      <div class="music-btn music-btn-game" @click="toggleMusic">
+        <span v-if="isMusicOn">🎵</span>
+        <span v-else>🔇</span>
+      </div>
+      
+      <!-- 返回主页按钮 -->
+      <div class="back-btn btn" @click="backToHome">返回主页</div>
+      
+      <h1>第 {{ level }} 关</h1>
+      <header>
+        <span class="btn" @click="handleStart">开始游戏</span>
+        <span class="btn" @click="handleReset">重置</span>
+        <span class="btn" @click="handleSwitch('prev')">上一关</span>
+        <span class="btn" @click="handleSwitch('next')">下一关</span>
+        <p class="center">
+          行: 
+          <select v-model="config.row" :disabled="isRowDisabled">
+            <option :value ="item" v-for="item in availableRows" :key="item">{{ item }}</option>
+          </select>
+          列: 
+          <select v-model="config.col" :disabled="isColDisabled">
+            <option :value ="item" v-for="item in availableCols" :key="item">{{ item }}</option>
+          </select>
+        </p>
+        <p class="difficulty-info" v-if="difficulty === 'easy'">
+          当前：简单模式（行列数最大为3）
+        </p>
+        <p class="difficulty-info" v-if="difficulty === 'hard'">
+          当前：困难模式（行列数最小为4）
+        </p>
+      </header>
+      <!-- 容器 -->
+      <div class="wrap">
+        <div class="container" :style="setContainerStyle()">
+          <div class="card-wrap"
+            v-for="(item, index) in cards" 
+            :key="index"  
+            :style="setCardStyle(item)">
+            <div class="card" 
+              :class="[item.not && 'is-allow', item.id]"
+              :style="setAnimation(item)"
+              @click="clickCard(item, index)"
+            >
+              <span>{{ item.icon }}</span>
+            </div>
           </div>
         </div>
       </div>
+      <!-- 卡槽 -->
+      <div class="card-slot"></div>
     </div>
-    <!-- 卡槽 -->
-    <div class="card-slot"></div>
   </div>
   <script>
     const { reactive, ref, toRefs, setup, computed, onMounted, watch } = Vue;
@@ -96,13 +156,17 @@
         }
 
         onMounted(() => {
-          getDoMInfo();
+          // 主页时不获取DOM信息，等到进入游戏页面再获取
         })
         const getDoMInfo = () => {
           const containerDom = document.querySelector('.container');
-          data.containerInfo = containerDom.getBoundingClientRect();
+          if (containerDom) {
+            data.containerInfo = containerDom.getBoundingClientRect();
+          }
           const cardSlotDom = document.querySelector('.card-slot');
-          data.cardSlotInfo = cardSlotDom.getBoundingClientRect();
+          if (cardSlotDom) {
+            data.cardSlotInfo = cardSlotDom.getBoundingClientRect();
+          }
         }
 
         // 配置项
@@ -128,7 +192,10 @@
           cards: [],
           select: new Map(),
           containerInfo: null,
-          cardSlotInfo: null
+          cardSlotInfo: null,
+          isGameStarted: false,
+          difficulty: 'easy',
+          isMusicOn: false
         });
 
         /**
@@ -180,6 +247,90 @@
          * 卡片默认生成3的倍数 不是3的倍数的则不可能通关
          */
         const defaultRounds = [3, 6, 9, 3, 6, 3, 3, 6, 3];
+
+        /**
+         * 根据难度获取可用的行数
+         */
+        const availableRows = computed(() => {
+          if (data.difficulty === 'easy') {
+            return [1, 2, 3];
+          } else {
+            return [4, 5, 6, 7, 8];
+          }
+        });
+
+        /**
+         * 根据难度获取可用的列数
+         */
+        const availableCols = computed(() => {
+          if (data.difficulty === 'easy') {
+            return [1, 2, 3];
+          } else {
+            return [4, 5, 6, 7, 8];
+          }
+        });
+
+        /**
+         * 行选择是否禁用
+         */
+        const isRowDisabled = computed(() => {
+          return false;
+        });
+
+        /**
+         * 列选择是否禁用
+         */
+        const isColDisabled = computed(() => {
+          return false;
+        });
+
+        /**
+         * 切换音乐开关
+         */
+        const toggleMusic = () => {
+          data.isMusicOn = !data.isMusicOn;
+          if (data.isMusicOn) {
+            audio.play();
+          } else {
+            audio.pause();
+          }
+        };
+
+        /**
+         * 开始游戏（进入游戏页面）
+         */
+        const startGame = () => {
+          // 根据难度设置默认行列数
+          if (data.difficulty === 'easy') {
+            config.row = 3;
+            config.col = 3;
+          } else {
+            config.row = 4;
+            config.col = 4;
+          }
+          data.isGameStarted = true;
+          // 等待DOM更新后获取DOM信息
+          setTimeout(() => {
+            getDoMInfo();
+          }, 100);
+        };
+
+        /**
+         * 返回主页
+         */
+        const backToHome = () => {
+          data.isGameStarted = false;
+          // 清空游戏状态
+          data.cards.length = 0;
+          data.select.clear();
+        };
+
+        /**
+         * 选择难度
+         */
+        const selectDifficulty = (type) => {
+          data.difficulty = type;
+        };
 
 
         /**
@@ -408,7 +559,15 @@
           setAnimation,
           handleSwitch,
           handleReset,
-          clickCard
+          clickCard,
+          availableRows,
+          availableCols,
+          isRowDisabled,
+          isColDisabled,
+          toggleMusic,
+          startGame,
+          backToHome,
+          selectDifficulty
         }
       }
     }
